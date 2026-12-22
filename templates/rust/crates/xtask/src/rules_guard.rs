@@ -126,7 +126,7 @@ fn read(root: &Path, at: Option<&str>, path: &str) -> Option<String> {
 }
 
 /// A git command's output, or `None` when it fails.
-fn git(root: &Path, args: &[&str]) -> Option<String> {
+pub fn git(root: &Path, args: &[&str]) -> Option<String> {
     let mut command = Command::new("git");
     command.args(args).current_dir(root);
     for variable in HOOK_VARIABLES {

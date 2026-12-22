@@ -12,6 +12,7 @@ mod rules;
 mod rules_guard;
 mod test_counts;
 mod test_ratchet;
+mod times;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -25,7 +26,7 @@ struct Command {
     run: fn(&[String]) -> Result<String, String>,
 }
 
-const COMMANDS: [Command; 7] = [
+const COMMANDS: [Command; 8] = [
     Command {
         name: "help",
         about: "List the commands",
@@ -45,6 +46,11 @@ const COMMANDS: [Command; 7] = [
         name: "coverage",
         about: "check: fail when blended coverage dropped or is under 95%; update: raise the baseline",
         run: |args| coverage::command(&repo_root(), args),
+    },
+    Command {
+        name: "keep-times",
+        about: "After a fresh checkout, give unchanged files the times a record file last saw, so cargo rebuilds less",
+        run: |args| times::command(&repo_root(), args),
     },
     Command {
         name: "limits",
@@ -142,7 +148,14 @@ mod tests {
 
     #[test]
     fn every_command_with_arguments_refuses_ones_it_does_not_know() {
-        for name in ["bench", "ci", "coverage", "rules-guard", "test-ratchet"] {
+        for name in [
+            "bench",
+            "ci",
+            "coverage",
+            "keep-times",
+            "rules-guard",
+            "test-ratchet",
+        ] {
             assert!(
                 run(&args(&[name, "--no-such", "argument"])).is_err(),
                 "{name}"

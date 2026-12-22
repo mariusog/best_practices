@@ -111,7 +111,7 @@ See the **Skill Selection Guide** in `CLAUDE.md` for when to use each skill.
 | `Cargo.toml`, `clippy.toml`, `rustfmt.toml` | The workspace and its lints: `unsafe` forbidden, no `unwrap`, `expect` or printing outside tests, the 30-line function limit, suppressions only as `#[expect(lint, reason)]` |
 | `rust-toolchain.toml`, `Cargo.lock` | One pinned toolchain and one lock file; every check runs `--locked` |
 | `deny.toml`, `.github/dependabot.yml` | Crates from crates.io only, licences from an allow-list, no advisory; grouped weekly updates |
-| `crates/xtask/` | The repository's own tooling, `cargo xtask <command>`: `ci` (the one list of required checks), `limits` (300 lines a file, 200 a block), `coverage` and `test-ratchet` (the baselines only rise), `rules-guard` (no rule is loosened without a person's label), `bench` (instruction counts) |
+| `crates/xtask/` | The repository's own tooling, `cargo xtask <command>`: `ci` (the one list of required checks), `limits` (300 lines a file, 200 a block), `coverage` and `test-ratchet` (the baselines only rise), `rules-guard` (no rule is loosened without a person's label), `bench` (instruction counts), `keep-times` (after a fresh clone, cargo rebuilds only what changed) |
 | `xtask.toml`, `config/rules.toml` | What that tooling knows about the repository, and what it guards. The only two files that differ from one repository to the next |
 | `crates/app/` | A first crate with a constants module and one tested function: rename it |
 | `bin/ci`, `.github/workflows/ci.yml` | The same checks locally and in CI; a test fails when a step is in one and not the other |
