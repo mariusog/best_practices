@@ -100,14 +100,25 @@ mkdir -p "$TARGET/.claude/agent-context"
 
 # 2. Copy CLAUDE.md
 echo "[2/7] Copying CLAUDE.md..."
+CLAUDE_MD_COPIED=false
 if [[ ! -f "$TARGET/CLAUDE.md" ]]; then
     cp "$SCRIPT_DIR/CLAUDE.md" "$TARGET/CLAUDE.md"
+    CLAUDE_MD_COPIED=true
 else
     echo "  CLAUDE.md already exists, skipping (update manually if needed)"
 fi
 
 # 3. Copy templates
 echo "[3/7] Copying templates..."
+# A profile's own workflow and hooks go in first, so the generic ones below (copied no-clobber) leave them alone.
+if [[ "$PROJECT_LANG" == "rust" ]]; then
+    (cd "$SCRIPT_DIR/templates/rust" && find . -type f -not -name tooling.md -print0) |
+        while IFS= read -r -d '' rel; do
+            mkdir -p "$TARGET/$(dirname "$rel")"
+            cp -n "$SCRIPT_DIR/templates/rust/$rel" "$TARGET/$rel" 2>/dev/null || true
+        done
+    chmod +x "$TARGET/bin/ci" "$TARGET/.devcontainer/post-create.sh"
+fi
 cp -n "$SCRIPT_DIR/templates/.gitignore" "$TARGET/.gitignore" 2>/dev/null || true
 cp -n "$SCRIPT_DIR/templates/TASKS.md" "$TARGET/TASKS.md" 2>/dev/null || true
 # Copy per-agent plan file templates (no-clobber: skip if already exists)
@@ -130,7 +141,12 @@ chmod +x "$TARGET/.claude/hooks/"*.sh 2>/dev/null || true
 
 # 4. Create directory structure
 echo "[4/7] Creating directory structure..."
-mkdir -p "$TARGET/src" "$TARGET/tests" "$TARGET/logs" "$TARGET/docs"
+if [[ "$PROJECT_LANG" == "rust" ]]; then
+    # Source and tests live in crates/<name>/; tmp/ takes the reports the ratchets read.
+    mkdir -p "$TARGET/logs" "$TARGET/docs" "$TARGET/tmp"
+else
+    mkdir -p "$TARGET/src" "$TARGET/tests" "$TARGET/logs" "$TARGET/docs"
+fi
 
 # 5. Language-specific setup
 echo "[5/7] Setting up $PROJECT_LANG config..."
@@ -154,8 +170,23 @@ case "$PROJECT_LANG" in
         echo "  Update the Project Tooling table in CLAUDE.md for Go commands."
         ;;
     rust)
-        echo "  Note: No Rust templates yet. Run 'cargo init' manually."
-        echo "  Update the Project Tooling table in CLAUDE.md for Rust commands."
+        # The Rust rows replace the Python ones in a CLAUDE.md this run copied; one that was already there is left alone.
+        if [[ "$CLAUDE_MD_COPIED" == true ]]; then
+            awk -v rows="$SCRIPT_DIR/templates/rust/tooling.md" '
+                /^\| Tool \| Command \| Notes \|/ && !swapped {
+                    while ((getline line < rows) > 0) print line
+                    swapped = 1; in_table = 1; next
+                }
+                in_table && /^\|/ { next }
+                { in_table = 0; print }
+            ' "$TARGET/CLAUDE.md" > "$TARGET/CLAUDE.md.new" && mv "$TARGET/CLAUDE.md.new" "$TARGET/CLAUDE.md"
+            echo "  CLAUDE.md: the Project Tooling table holds the Rust commands"
+        else
+            echo "  CLAUDE.md was already there: take the Rust rows from templates/rust/tooling.md by hand"
+        fi
+        echo "  Copied: the Cargo workspace with its lints, crates/xtask, crates/app, xtask.toml, config/rules.toml,"
+        echo "          the baselines, bin/ci, the CI workflow, Dependabot, the hooks, the devcontainer and docs/"
+        echo "  bin/ci runs every required check; it needs the tools .devcontainer/post-create.sh installs."
         ;;
     ruby)
         # Rails-style directory structure
@@ -185,8 +216,15 @@ echo ""
 echo "Project structure:"
 echo "  $TARGET/"
 echo "  +-- .claude/           # Agents, skills, hooks"
-echo "  +-- src/               # Source code"
-echo "  +-- tests/             # Test files"
+if [[ "$PROJECT_LANG" == "rust" ]]; then
+    echo "  +-- crates/            # app (the first crate: rename it) and xtask (the repository's tooling)"
+    echo "  +-- xtask.toml         # What the tooling knows about this repository: reports and required checks"
+    echo "  +-- config/rules.toml  # What no pull request may loosen"
+    echo "  +-- bin/ci             # Runs every required check"
+else
+    echo "  +-- src/               # Source code"
+    echo "  +-- tests/             # Test files"
+fi
 echo "  +-- logs/              # Runtime logs (gitignored)"
 echo "  +-- docs/              # Generated reports"
 echo "  +-- CLAUDE.md          # Project instructions"
@@ -208,7 +246,10 @@ echo ""
 echo "Next steps:"
 echo "  1. cd $TARGET"
 STEP=2
-if [[ "$PROJECT_LANG" != "python" ]]; then
+if [[ "$PROJECT_LANG" == "rust" ]]; then
+    echo "  $STEP. Rename crates/app, then run bin/ci (docs/rust.md and docs/ratchets.md say what it holds)"
+    STEP=$((STEP + 1))
+elif [[ "$PROJECT_LANG" != "python" ]]; then
     echo "  $STEP. Update the Project Tooling table in CLAUDE.md for $PROJECT_LANG"
     STEP=$((STEP + 1))
 fi
