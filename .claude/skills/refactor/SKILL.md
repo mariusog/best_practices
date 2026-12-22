@@ -80,6 +80,34 @@ def calculate_score(value):
     return value * SCORE_MULTIPLIER + BASE_SCORE_BONUS
 ```
 
+In Rust, prefer the iterator and the early return, and let the type carry the rule:
+
+```rust
+// Before
+let mut names = Vec::new();
+for item in &items {
+    if item.is_active() {
+        names.push(item.name.clone());
+    }
+}
+
+// After
+let names: Vec<String> = items.iter().filter(|i| i.is_active()).map(|i| i.name.clone()).collect();
+```
+
+```rust
+// Before
+let row = match find(id) {
+    Some(row) => row,
+    None => return Err(Error::NotFound),
+};
+
+// After
+let Some(row) = find(id) else {
+    return Err(Error::NotFound);
+};
+```
+
 ### Placement Guidelines
 - Module-level constants: ALL_CAPS at the top of the module
 - Shared constants: Dedicated constants module (see **Constants file** in the CLAUDE.md Tooling table)
@@ -111,6 +139,8 @@ Follow your language's standard naming conventions. Common principles:
 - **Private/internal**: use the language's visibility mechanism (underscore prefix, `private` keyword, unexported names, etc.)
 - **Test files**: follow the test framework's naming convention
 
+Rust: a function over 30 lines is split by what it does, not by where it got long: name the step and pass it what it needs. A file near 300 lines moves its tests to `<name>_tests.rs` first, then splits by responsibility. Collections of domain objects live in one `Vec` and are referred to by index or id; no `Rc<RefCell<...>>` to get around the borrow checker.
+
 ## Step 5: Verify Changes
 
 After refactoring, use the commands from the CLAUDE.md Tooling table:
@@ -128,6 +158,8 @@ If tests fail after refactoring:
 - **Changing behavior during refactoring**: Refactoring must preserve behavior. If a test fails after refactoring, the refactor changed something it shouldn't have — revert and try again.
 - **Over-extracting constants**: Not every number needs to be a named constant. `range(len(items))` doesn't need `ITEM_RANGE_START = 0`. Extract only values that represent tunable thresholds or business rules.
 - **Removing "unnecessary" comments that explain WHY**: Comments that restate WHAT the code does should go. Comments that explain WHY a non-obvious choice was made must stay.
+
+- **Rust: a refactor that needs a suppression is not done**: if the new shape only compiles or lints with `#[expect(...)]` or a `clone()` of a large value in a loop, the split is in the wrong place. Try passing indices or a smaller struct.
 
 ## Scoring (0-100)
 

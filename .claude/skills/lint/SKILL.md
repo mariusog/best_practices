@@ -53,6 +53,16 @@ golangci-lint run                     # Check
 gofmt -w <changed files>             # Format
 ```
 
+### Rust
+
+```bash
+cargo fmt --all                                            # Format first: wrapping can push code over a limit
+cargo clippy --workspace --all-targets -- -D warnings      # Check
+cargo xtask limits                                         # 300 lines a file, 200 an impl, trait or module
+```
+
+The lints live in the root `Cargo.toml` (`[workspace.lints]`) and `clippy.toml`; every crate takes them with `[lints] workspace = true`. clippy holds the 30-line function limit, and refuses `unwrap`, `expect` and printing outside tests. A suppression is `#[expect(lint, reason = "...")]`, never `#[allow]`: the rules guard counts them, so a new one needs a person's `rules-change` label. Fix the code.
+
 ## Step 3: Type Check
 
 Use the **Type check** command from the CLAUDE.md Tooling table.
@@ -71,6 +81,9 @@ Run linter and formatter one final time to confirm all issues are resolved.
 - **Auto-fix removing re-exported imports**: Ruff's auto-fix may remove imports that look unused but are re-exported for external consumers (e.g., `from .module import SomeClass` in `__init__.py`). Verify before accepting.
 - **Suppressing instead of fixing**: When a lint rule is hard to satisfy, the temptation is to add an ignore comment. Fix the code instead — ignore comments accumulate and erode lint value over time.
 - **Type annotations that lie**: Adding `-> None` to a function that sometimes returns a value, or `str` to a parameter that also accepts `None`. Wrong annotations are worse than missing ones.
+
+- **Rust: formatting after linting**: rustfmt can wrap a call onto three lines and take a 29-line function to 31, or a 299-line file to 301. Run `cargo fmt --all` before clippy and `cargo xtask limits`, not after.
+- **Rust: clippy reads only the nearest `clippy.toml`**: a crate with its own (to refuse the clock or `HashMap`) must repeat the root file's settings, or it silently loses the function limit.
 
 ## Scoring (0-100)
 

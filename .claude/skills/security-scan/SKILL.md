@@ -43,7 +43,7 @@ Use the **Security scan** command from the CLAUDE.md Tooling table.
 | Python | `bandit -r . -ll` | `pip-audit` |
 | TypeScript/JS | `npm audit` | `npm audit` |
 | Go | `gosec ./...` | `govulncheck ./...` |
-| Rust | `cargo clippy` | `cargo audit` |
+| Rust | `cargo clippy --workspace --all-targets -- -D warnings` (`unsafe_code = "forbid"` in the workspace lints) | `cargo audit --deny warnings`, `cargo deny check`, `osv-scanner scan source --lockfile Cargo.lock` |
 
 ### Handling Warnings
 - Fix the code properly
@@ -82,6 +82,9 @@ Re-run all scans to confirm issues are resolved.
 - **Grep patterns miss obfuscated secrets**: Base64-encoded tokens, split strings, and environment variable names that don't match common patterns (`MY_TOKEN` vs `password`) evade regex-based scanning. Check config files manually.
 - **Dismissing warnings as false positives too quickly**: If a security tool flags something, investigate before dismissing. Many "false positives" are actually real issues in edge cases.
 - **Ignoring transitive dependency vulnerabilities**: `pip-audit` and `npm audit` may flag vulnerabilities in deep dependencies you don't directly control. These still need assessment — the vulnerability is in your runtime regardless of who wrote it.
+
+- **Rust: an unmaintained crate fails like a vulnerable one**: `cargo audit --deny warnings` and `deny.toml` (`unmaintained = "all"`, `yanked = "deny"`) refuse it. Replace the crate or move off the yanked version; an ignore entry is a rule change a person decides.
+- **Rust: a new licence in the tree**: `cargo deny check` fails on a licence outside `deny.toml`'s allow-list. Read the licence before adding it, and prefer an exception for the one crate over allowing the licence everywhere.
 
 ## Scoring (0-100)
 
