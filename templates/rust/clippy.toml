@@ -1,0 +1,7 @@
+# The longest function allowed, in lines of code (CLAUDE.md, Hard Limits).
+too-many-lines-threshold = 30
+# Tests may unwrap, expect, print and debug.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = true

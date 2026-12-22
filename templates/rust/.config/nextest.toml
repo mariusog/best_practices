@@ -1,0 +1,10 @@
+# Reports stay under the repository, wherever CARGO_TARGET_DIR puts the build: the test ratchet reads them here.
+[store]
+dir = "target/nextest"
+
+# The profile CI and `cargo xtask ci` run under coverage: its JUnit report is what the test ratchet counts.
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+path = "junit.xml"

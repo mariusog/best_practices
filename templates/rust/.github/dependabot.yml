@@ -1,0 +1,23 @@
+# Weekly grouped updates. Security updates fire on alerts regardless of schedule.
+version: 2
+updates:
+  # Rust workspace dependencies (Cargo.toml, crates/*/Cargo.toml + Cargo.lock)
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+    # A release waits a week before we take it: time for a bad one to be yanked. Security updates don't wait.
+    cooldown:
+      default-days: 7
+    groups:
+      cargo:
+        patterns: ["*"]
+
+  # The actions the CI workflow uses
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

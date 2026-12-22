@@ -1,0 +1,4 @@
+# Keep in step with the devcontainer (.devcontainer/devcontainer.json) and the CI's "Set up Rust" step.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]

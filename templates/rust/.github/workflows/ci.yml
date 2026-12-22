@@ -1,0 +1,91 @@
+# The required checks. The list is [ci] in xtask.toml: `bin/ci` runs the same checks locally, in this order, and a test
+# in crates/xtask fails when a step is in one place and not the other.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      # Keep the version in step with rust-toolchain.toml and the devcontainer.
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          components: clippy, rustfmt, llvm-tools-preview
+
+      - name: Keep Rust builds between runs
+        uses: Swatinem/rust-cache@v2
+
+      # Prebuilt binaries: compiling them takes minutes. Keep the versions in step with the devcontainer.
+      - name: Install the Rust tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit@0.23.0,cargo-deny@0.22.3,osv-scanner@2.8.0,cargo-nextest@0.9.154,cargo-llvm-cov@0.9.4
+
+      - name: Agent roles compose from best_practices
+        run: bash .claude/hooks/sync-agents.sh --strict
+
+      - name: Lint Rust
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      # The limits clippy has no lint for: 300 lines a file, 200 an impl, trait or module.
+      - name: Size limits Rust
+        run: cargo xtask limits
+
+      - name: Security scan Rust
+        run: cargo audit --deny warnings
+
+      # deny.toml: a licence outside the list, a git dependency or an advisory fails.
+      - name: Dependency rules Rust
+        run: cargo deny check
+
+      - name: Security scan lock files
+        run: osv-scanner scan source --lockfile Cargo.lock
+
+      # The instrumented run gives the test report for the test ratchet and the line coverage for the ratchet.
+      - name: Test Rust
+        run: mkdir -p tmp && cargo llvm-cov nextest --workspace --locked --profile ci --json --summary-only --output-path tmp/coverage_rust.json
+
+      # A suite with fewer passing tests than test_baseline.json fails here (docs/ratchets.md).
+      - name: Check the test ratchet
+        run: cargo xtask test-ratchet
+
+      - name: Check blended coverage
+        run: cargo xtask coverage check
+
+      # Only a pull request can loosen a rule, and only its label can let that through; main has what was merged.
+      - name: Rules may only tighten
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          RULES_BASE: ${{ github.event.pull_request.base.sha }}
+          RULES_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'rules-change') }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$RULES_BASE"
+          cargo xtask rules-guard
+
+      - name: Upload coverage verdict
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: tmp/coverage_check.json
+          retention-days: 5
+          if-no-files-found: ignore

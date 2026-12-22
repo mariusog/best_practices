@@ -1,0 +1,31 @@
+# cargo deny check: what a crate must be to enter Cargo.lock.
+
+[graph]
+all-features = true
+
+# The RustSec advisories, as cargo audit reads them. An unmaintained or yanked
+# crate fails as a vulnerable one does.
+[advisories]
+unmaintained = "all"
+yanked = "deny"
+
+# Licences we can ship under. A crate under any other fails; add one here only
+# after reading it.
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+confidence-threshold = 0.93
+
+[licenses.private]
+ignore = true
+
+# Two versions of one crate are reported, not refused: a transitive pair is
+# not ours to fix on the day it appears.
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+# Crates come from crates.io only: no git dependencies, no other registries.
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

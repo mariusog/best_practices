@@ -1,0 +1,9 @@
+{
+  "blended_pct": 95.87,
+  "parts": {
+    "rust": {
+      "covered": 1090,
+      "total": 1137
+    }
+  }
+}

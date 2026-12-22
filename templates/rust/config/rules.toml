@@ -1,0 +1,73 @@
+# What cargo xtask rules-guard guards (crates/xtask/src/rules.rs): the rules may only tighten. A pull request that
+# loosens one fails unless a person gave it the rules-change label. `files` is a path or a glob, `pattern` a regular
+# expression. The list that judges a pull request is the one already merged (docs/ratchets.md).
+#
+#   numbers  the first capture is a number that may only rise, or only fall
+#   counts   the matches may not become more; with `each`, what that pattern finds inside every match
+#   lists    the first capture of each match is an entry that may not disappear
+
+[[numbers]]
+name = "The coverage baseline"
+files = "coverage_baseline.json"
+pattern = '"blended_pct": ([\d.]+)'
+may = "rise"
+
+[[numbers]]
+name = "The coverage floor"
+files = "crates/xtask/src/coverage.rs"
+pattern = 'pub const FLOOR_PCT: u64 = (\d+)'
+may = "rise"
+
+[[numbers]]
+name = "The baseline of passing Rust tests"
+files = "test_baseline.json"
+pattern = '"rust": (\d+)'
+may = "rise"
+
+[[numbers]]
+name = "The longest Rust function allowed"
+files = "clippy.toml"
+pattern = 'too-many-lines-threshold = (\d+)'
+may = "fall"
+
+[[numbers]]
+name = "The longest Rust file allowed"
+files = "crates/xtask/src/limits.rs"
+pattern = 'MAX_FILE_LINES: usize = (\d+)'
+may = "fall"
+
+[[numbers]]
+name = "The longest Rust impl, trait or module allowed"
+files = "crates/xtask/src/limits.rs"
+pattern = 'MAX_BLOCK_LINES: usize = (\d+)'
+may = "fall"
+
+[[counts]]
+name = "Lint suppressions in Rust"
+files = "crates/**/*.rs"
+pattern = '#!?\[(?:expect|allow)\('
+
+[[counts]]
+name = "Clippy lints switched off"
+files = "Cargo.toml"
+pattern = '= "allow"'
+
+[[counts]]
+name = "Workflow steps allowed to fail"
+files = ".github/workflows/*.yml"
+pattern = 'continue-on-error'
+
+[[lists]]
+name = "The required checks in cargo xtask ci"
+files = "xtask.toml"
+pattern = '(?m)^name = "([^"]+)"'
+
+[[lists]]
+name = "The steps of the CI workflow"
+files = ".github/workflows/ci.yml"
+pattern = '- name: "?([^"\n]+)"?'
+
+[[lists]]
+name = "The Rust lints that fail the build"
+files = "Cargo.toml"
+pattern = '(?m)^(\w+) = (?:"deny"|"forbid"|\{ level = "deny")'

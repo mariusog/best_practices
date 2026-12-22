@@ -1,0 +1,79 @@
+# What this repository tells its own tooling (crates/xtask). Paths are from the repository root. A repository without
+# one of these languages leaves its line out; a part or suite a baseline records may not go missing.
+
+# The coverage report of each language, for cargo xtask coverage: cargo llvm-cov's JSON summary. (`js` takes Vitest's
+# json-summary and `go` a Go cover profile, for a repository that has them.)
+[coverage]
+rust = "tmp/coverage_rust.json"
+
+# The test reports cargo xtask test-ratchet counts: JUnit for Rust. (`js` takes Vitest's JSON report and `python`
+# JUnit.) A `*` in the file name takes every file that matches. nextest's profile (.config/nextest.toml) sets the
+# folder, so it does not move with CARGO_TARGET_DIR.
+[tests]
+rust = "target/nextest/ci/junit*.xml"
+
+# The required checks, for cargo xtask ci: .github/workflows/ci.yml runs the same ones, in this order, as steps of the
+# same names in the job `job`, and a test in crates/xtask fails when the two drift apart. A command is run by `sh` in
+# `dir` (the repository root when left out). Test runs and type checks are never piped: a pipe hides the exit code.
+[ci]
+job = "ci"
+# Workflow steps that need Docker, a running server or a browser. bin/ci names them as skipped; CI runs them.
+skipped_locally = []
+# Workflow steps that are not checks: the toolchains the devcontainer already has, and the reports around a CI run.
+workflow_only = [
+    "Set up Rust",
+    "Keep Rust builds between runs",
+    "Install the Rust tools",
+    "Upload coverage verdict",
+]
+
+[[ci.step]]
+name = "Agent roles compose from best_practices"
+command = "bash .claude/hooks/sync-agents.sh --strict"
+
+[[ci.step]]
+name = "Lint Rust"
+command = "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings"
+
+[[ci.step]]
+name = "Size limits Rust"
+command = "cargo xtask limits"
+
+[[ci.step]]
+name = "Security scan Rust"
+command = "cargo audit --deny warnings"
+
+[[ci.step]]
+name = "Dependency rules Rust"
+command = "cargo deny check"
+
+[[ci.step]]
+name = "Security scan lock files"
+command = "osv-scanner scan source --lockfile Cargo.lock"
+
+# The instrumented run: nextest's report for the test ratchet, and the line coverage for the ratchet.
+[[ci.step]]
+name = "Test Rust"
+command = "mkdir -p tmp && cargo llvm-cov nextest --workspace --locked --profile ci --json --summary-only --output-path tmp/coverage_rust.json"
+
+[[ci.step]]
+name = "Check the test ratchet"
+command = "cargo xtask test-ratchet"
+
+[[ci.step]]
+name = "Check blended coverage"
+command = "cargo xtask coverage check"
+
+[[ci.step]]
+name = "Rules may only tighten"
+command = "cargo xtask rules-guard"
+
+# cargo xtask bench (the performance ratchet) needs a `[bench]` table: the Cargo package and bench target that play
+# one benchmark per run, the file that names them and their names, as bench_baseline.json has them. Add it with the
+# first benchmark, and a "Check the performance ratchet" step above.
+
+# What the tests of crates/xtask hold about this repository's Rust setup.
+[rust]
+# The crates whose rules must replay from a seed. Add a crate here and give it a clippy.toml that starts with the
+# root one and refuses the clock, HashMap and HashSet (docs/rust.md, Determinism).
+deterministic_crates = []
