@@ -93,6 +93,32 @@ def sample_state():
     )
 ```
 
+In Rust the test's name is a sentence about the behaviour, and the test sits in the crate it tests:
+
+```rust
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_at_the_limit_passes_and_one_over_fails() {
+        let at_limit = "x\n".repeat(MAX_FILE_LINES);
+
+        assert_eq!(check("a.rs", &at_limit), Ok(()));
+        assert!(check("a.rs", &format!("{at_limit}x\n")).is_err());
+    }
+
+    #[test]
+    fn an_unknown_command_is_refused_with_the_usage() {
+        let refused = run(&["no-such-command".to_string()]).unwrap_err();
+
+        assert!(refused.starts_with("usage:"), "{refused}");
+    }
+}
+```
+
+Tests may `unwrap` and `expect`; the code under test may not. For a table of cases, loop over an array of `(input, expected)` pairs with the input in the assertion message. Anything random takes a fixed seed.
+
 ## Step 4: Verify Failure
 
 Run the new test using the **Test (debug)** command from the CLAUDE.md Tooling table.
@@ -182,6 +208,8 @@ Report directly to the user (as a message, not written to a file):
 ```
 
 ## Gotchas
+
+- **Rust: a test that does not compile is not RED yet**: a call to a function that does not exist fails the build, not the test. Add the signature with a `todo!()` body and watch the test fail on it before implementing. clippy refuses `todo!` in the workspace lints, so the stub cannot be merged by mistake.
 
 - **Writing tests after implementation and calling it TDD**: TDD means the test exists BEFORE the code. If you write the code first, you're writing regression tests — which is fine, but it's not TDD and you lose the design benefits.
 - **Tests that are too coupled to implementation**: Asserting on internal variable names, private method calls, or exact data structures makes tests break on every refactor. Test observable behavior through the public API.

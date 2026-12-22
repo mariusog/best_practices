@@ -112,14 +112,20 @@ go mod verify  # Verify checksums
 ### Rust
 
 ```bash
-cargo build    # Generates Cargo.lock if missing
-cargo update   # Update within semver ranges
+cargo build              # Generates Cargo.lock if missing
+cargo update             # Update within semver ranges
+cargo audit --deny warnings && cargo deny check    # After any change to Cargo.lock
 ```
 
 | File | Purpose | In Git? |
 |------|---------|---------|
-| `Cargo.toml` | Declared dependencies | Yes |
-| `Cargo.lock` | Pinned versions | Yes (for binaries), No (for libraries) |
+| `Cargo.toml` | The workspace: members and one version per shared dependency (`[workspace.dependencies]`) | Yes |
+| `crates/<name>/Cargo.toml` | A crate's dependencies, taken as `name.workspace = true` | Yes |
+| `Cargo.lock` | Pinned versions | Yes: every build and check runs `--locked` |
+| `deny.toml` | What a crate must be to enter the lock file: crates.io only, an allowed licence, no advisory | Yes |
+| `rust-toolchain.toml` | The one toolchain; CI and the devcontainer pin the same version | Yes |
+
+A new crate is a decision: prefer the standard library, then a crate already in `Cargo.lock`. Take only the features you use (`default-features = false`). Dependabot's `cargo` block groups the weekly updates and waits a week on a new release.
 
 ## Adding a New Dependency
 
@@ -224,6 +230,9 @@ cargo update                                               # Rust
 - **Adding a dependency for a trivial function**: If the functionality is under 20 lines of straightforward code, write it yourself. Every dependency is a maintenance burden and potential supply-chain risk.
 - **Pinning exact versions without a lock file**: Exact pins (`==1.2.3`) without a lock file mean you get reproducible installs but miss security patches. Use a lock file for reproducibility and range specifiers (`>=1.2,<2.0`) in the project config.
 - **Not checking for existing alternatives**: The dependency you're adding may already be covered by a transitive dependency or the standard library. Check before adding.
+
+- **Rust: `cargo add` in a crate skips the workspace table**: it writes a version into that crate's `Cargo.toml`. Put the version in `[workspace.dependencies]` and take it with `name.workspace = true`, so two crates never pin two versions.
+- **Rust: a version bump that quietly rebuilds everything**: changing `Cargo.lock` or `rust-toolchain.toml` invalidates every cached build. Group dependency updates into one pull request.
 
 ## Checklist
 

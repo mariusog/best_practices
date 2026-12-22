@@ -24,6 +24,8 @@ Source and test directories should mirror each other. For example:
 
 Use grep to find test references to your module in the test directory.
 
+In Rust, unit tests sit beside the code: in a `#[cfg(test)] mod tests` at the foot of the file, or in `<name>_tests.rs` next to it (`#[path = "<name>_tests.rs"] mod tests;`) when they would take the file past 300 lines. A crate's `tests/` folder holds the tests of its public interface.
+
 ## Step 2: Baseline Test Run
 
 Run identified tests using the **Test (fast)** command from the CLAUDE.md Tooling table to ensure we start green.
@@ -61,6 +63,16 @@ If coverage is insufficient:
 ### Coverage Tool
 
 Use your language's coverage tool to identify untested code paths. Check the CLAUDE.md Tooling table for the project-specific command.
+
+In a repository with the Rust profile, the coverage and the test count are ratchets (`docs/ratchets.md`):
+
+```bash
+bin/ci                           # Runs the suites in full with coverage, then both checks
+cargo xtask coverage check       # Fails under coverage_baseline.json, even by 0.01, or under 95%
+cargo xtask test-ratchet         # Fails when a suite has fewer passing tests than test_baseline.json
+```
+
+After a green run that added tests, raise the baselines with `cargo xtask coverage update` and `cargo xtask test-ratchet update` and commit them with the tests. Never lower one to get to green.
 
 If no coverage tool is configured, manually verify coverage by reading each changed public function and confirming a corresponding test exists in the test directory.
 
@@ -111,6 +123,9 @@ Score across two dimensions:
 - **Testing implementation details**: Writing tests that assert on internal variable names, private method calls, or specific data structures instead of observable behavior. These tests break on every refactor.
 - **Ignoring edge cases for "simple" functions**: Even a function that returns a boolean needs tests for null input, empty collections, and boundary values.
 - **Copy-paste test bodies**: Duplicating test logic across scenarios instead of using parameterized tests. This leads to tests that silently drift out of sync.
+
+- **Rust: a narrowed run overwrites what the ratchets read**: `cargo llvm-cov` on one crate, or `cargo nextest run -p one`, rewrites the report files, and the next ratchet check reports a false drop. Run the full suites (`bin/ci`) right before the checks.
+- **Rust: `#[ignore]` to reach green**: the test ratchet counts passing tests, so an ignored or deleted test fails CI. Fix the test or the code.
 
 ## Completion
 
