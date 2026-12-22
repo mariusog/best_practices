@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs every required check, as CI does: the list is [ci] in xtask.toml.
+exec cargo xtask ci "$@"

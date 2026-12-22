@@ -1,0 +1,63 @@
+# One workspace for every Rust crate in the repository: one lock file, one toolchain (rust-toolchain.toml).
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# A crate takes a shared dependency with `name.workspace = true`, so its version is set once.
+[workspace.dependencies]
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = { version = "1.2.3", default-features = false, features = ["std", "parse", "serde"] }
+
+# Line tables are what a panic's backtrace needs; full debug info makes every test binary several times larger and
+# slower to link.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# Every crate inherits these with `[lints] workspace = true`. A suppression is
+# `#[expect(lint, reason = "...")]`, never a bare `#[allow]`.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+# Suppressions must be `#[expect]` with a reason.
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+# No panics or stray output outside tests (clippy.toml allows them in tests).
+unwrap_used = "deny"
+expect_used = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+# The 30-line function limit (threshold in clippy.toml).
+too_many_lines = "deny"
+# The part of clippy::pedantic we hold.
+cloned_instead_of_copied = "deny"
+explicit_iter_loop = "deny"
+flat_map_option = "deny"
+implicit_clone = "deny"
+inefficient_to_string = "deny"
+items_after_statements = "deny"
+manual_let_else = "deny"
+map_unwrap_or = "deny"
+match_same_arms = "deny"
+needless_pass_by_value = "deny"
+redundant_closure_for_method_calls = "deny"
+semicolon_if_nothing_returned = "deny"
+uninlined_format_args = "deny"
+unnested_or_patterns = "deny"
+unused_self = "deny"
+wildcard_imports = "deny"
