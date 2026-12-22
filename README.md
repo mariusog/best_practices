@@ -100,6 +100,26 @@ See the **Skill Selection Guide** in `CLAUDE.md` for when to use each skill.
 | `.claude/hooks/` | Pre-commit test gate and post-edit linter |
 | `.github/workflows/ci.yml` | GitHub Actions CI pipeline |
 | `.devcontainer/` | Devcontainer (see below) |
+| `rust/` | The Rust profile (see below) |
+
+### Rust profile (`templates/rust/`)
+
+`./bootstrap.sh <dir> --lang rust` lays down a Cargo workspace in which `bin/ci` passes from the first minute, and replaces the Project Tooling table of the copied `CLAUDE.md` with the Rust commands (`tooling.md`).
+
+| File | Purpose |
+|------|---------|
+| `Cargo.toml`, `clippy.toml`, `rustfmt.toml` | The workspace and its lints: `unsafe` forbidden, no `unwrap`, `expect` or printing outside tests, the 30-line function limit, suppressions only as `#[expect(lint, reason)]` |
+| `rust-toolchain.toml`, `Cargo.lock` | One pinned toolchain and one lock file; every check runs `--locked` |
+| `deny.toml`, `.github/dependabot.yml` | Crates from crates.io only, licences from an allow-list, no advisory; grouped weekly updates |
+| `crates/xtask/` | The repository's own tooling, `cargo xtask <command>`: `ci` (the one list of required checks), `limits` (300 lines a file, 200 a block), `coverage` and `test-ratchet` (the baselines only rise), `rules-guard` (no rule is loosened without a person's label), `bench` (instruction counts) |
+| `xtask.toml`, `config/rules.toml` | What that tooling knows about the repository, and what it guards. The only two files that differ from one repository to the next |
+| `crates/app/` | A first crate with a constants module and one tested function: rename it |
+| `bin/ci`, `.github/workflows/ci.yml` | The same checks locally and in CI; a test fails when a step is in one and not the other |
+| `.claude/hooks/` | After an edit: rustfmt, then clippy for the crate. Before a commit: the touched crates' tests and the size limits |
+| `.devcontainer/` | Rust at the pinned version and the pinned tools `bin/ci` runs |
+| `docs/rust.md`, `docs/ratchets.md`, `docs/upstream.md` | The conventions, what each ratchet holds, and how a later fix to this profile reaches a repository that already has it |
+
+`crates/xtask` names no repository, so a repository's copy stays byte for byte the profile's. A fix made in one repository comes back here as a pull request and reaches the others by the copy `docs/upstream.md` describes.
 
 ### Devcontainer (`templates/.devcontainer/`)
 
@@ -120,7 +140,7 @@ The Node version is pinned to `"lts"` because the devcontainer feature defaults 
 
 ### Bootstrap Script (`bootstrap.sh`)
 
-Copies the full structure into a new project directory, creates `src/`, `tests/`, `logs/`, `docs/`, sets up language-specific config, and initializes git. Merges safely into existing directories without overwriting files.
+Copies the full structure into a new project directory, creates `src/`, `tests/`, `logs/`, `docs/` (for Rust: the profile's workspace under `crates/`), sets up language-specific config, and initializes git. Merges safely into existing directories without overwriting files.
 
 ## Quick Start
 
@@ -128,7 +148,7 @@ Copies the full structure into a new project directory, creates `src/`, `tests/`
 ./bootstrap.sh /path/to/new-project --lang python
 ```
 
-Supported languages: `python`, `typescript`, `go`, `rust`, `ruby`.
+Supported languages: `python`, `typescript`, `go`, `rust`, `ruby`. Python and Rust come with full templates; for Rust, run `bin/ci` in the new repository to see every required check pass.
 
 ### Manual Setup
 
@@ -143,7 +163,7 @@ See the Bootstrapping section at the bottom of `CLAUDE.md` for full details.
 
 The test suite has two tiers:
 
-**Static tests** (instant, no dependencies) -- verify file structure, valid configs, frontmatter, cross-references between CLAUDE.md and actual files on disk.
+**Static tests** (instant, no dependencies) -- verify file structure, valid configs, frontmatter, cross-references between CLAUDE.md and actual files on disk. The Rust profile's tests also bootstrap a repository and, where cargo and the profile's tools are installed, run its `bin/ci` (under a minute); without them that one run is skipped.
 
 **Behavioral tests** (~2 min each, requires Claude CLI) -- send prompts to Claude and assert on the output. Verify that agents understand their workflow and skills are interpreted correctly.
 
