@@ -105,6 +105,9 @@ list, a git source and any advisory. A licence is added to the list only after r
   test in `crates/xtask` fails when it stops doing so.
 - **A narrowed coverage or test run overwrites what the ratchets read.** Run the full suites (`bin/ci`) before
   `cargo xtask coverage check` or `cargo xtask test-ratchet`.
+- **A CI that clones anew rebuilds everything, even with `target/` kept**: every file is newer than the last
+  build. On a runner that keeps a build folder between runs, run `cargo xtask keep-times <folder>/times` after
+  the checkout: a file whose content the last run saw gets the time that run saw, and only what changed is rebuilt.
 - **A report another step reads must not move with `CARGO_TARGET_DIR`.** nextest's goes to `target/nextest`
   through `.config/nextest.toml`, the coverage summary to `tmp/coverage_rust.json`. To test such a step as a CI
   that builds elsewhere runs it, set `CARGO_TARGET_DIR` to another folder locally.
