@@ -72,8 +72,8 @@ it through, still printing what was loosened. The label is the person's decision
 hits the guard fixes the code, or stops and says which rule it thinks is wrong and why.
 
 Locally it compares the working tree with `origin/main`; `RULES_BASE=<commit>` names another base. Fetch main
-first, or it judges against an old one. A repository that has no `origin` yet has nothing merged, so nothing is
-guarded until its first push.
+first, or it judges against an old one. A file not yet added to git counts as part of the working tree. A
+repository that has no `origin` yet has nothing merged, so nothing is guarded until its first push.
 
 ## Adding a ratchet
 
